@@ -40,15 +40,15 @@ const HomePage = () => {
 
       {/* Section droite - Image */}
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary-600 to-primary-800 relative overflow-hidden">
-        {/* Image de fond */}
+        {/* Image de fond 
         <div className="absolute inset-0">
           <img
-            src="/images/login-background.jpg"
+            src="public/images/image_accueil.jpg"
             alt="Étudiants IZIA"
             className="w-full h-full object-cover opacity-20"
           />
         </div>
-
+          */}
         {/* Overlay avec contenu */}
         <div className="relative z-10 flex flex-col justify-center items-center p-12 text-white">
           <div className="max-w-lg">
@@ -89,7 +89,7 @@ const HomePage = () => {
               </div>
             </div>
 
-            {/* Citation ou statistique */}
+            {/* Citation */}
             <div className="mt-12 p-6 bg-white bg-opacity-10 backdrop-blur-sm rounded-xl border border-white border-opacity-20">
               <p className="text-lg italic mb-2">
                 "Une plateforme intuitive qui facilite le suivi de mon alternance au quotidien."
