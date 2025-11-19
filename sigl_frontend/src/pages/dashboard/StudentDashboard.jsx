@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import authService from '../../services/authService';
+
 
 const StudentDashboard = () => {
   const [activeTab, setActiveTab] = useState('journal');
   const navigate = useNavigate();
+  const currentUser = authService.getCurrentUser();
 
-  const handleLogout = () => {
-    // TODO: Implémenter la déconnexion
+  const handleLogout = async () => {
+    await authService.logout();
     navigate('/');
   };
 
@@ -38,11 +41,15 @@ const StudentDashboard = () => {
             <div className="flex items-center space-x-4">
               <div className="hidden md:flex items-center space-x-2">
                 <div className="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center">
-                  <span className="text-primary-600 font-semibold text-sm">JD</span>
+                  <span className="text-primary-600 font-semibold text-sm">
+                    {currentUser?.firstName?.[0]}{currentUser?.lastName?.[0]}
+                  </span>
                 </div>
                 <div className="text-sm">
-                  <p className="font-medium text-gray-700">John Doe</p>
-                  <p className="text-xs text-gray-500">Apprenti - S8</p>
+                  <p className="font-medium text-gray-700">
+                    {currentUser?.firstName} {currentUser?.lastName}
+                  </p>
+                  <p className="text-xs text-gray-500">Apprenti - {currentUser?.role || 'APPRENTI'}</p>
                 </div>
               </div>
               <button
@@ -83,7 +90,7 @@ const StudentDashboard = () => {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {activeTab === 'journal' && <JournalTab />}
+        {activeTab === 'journal' && <JournalTab navigate={navigate} />}
         {activeTab === 'documents' && <DocumentsTab />}
         {activeTab === 'calendar' && <CalendarTab />}
         {activeTab === 'entretiens' && <EntretiensTab />}
@@ -94,53 +101,159 @@ const StudentDashboard = () => {
 };
 
 // Composant Journal de Formation
-const JournalTab = () => (
-  <div className="space-y-6">
-    <div className="bg-white rounded-lg shadow p-6">
-      <h2 className="text-2xl font-bold text-gray-800 mb-4">📔 Journal de Formation</h2>
-      <p className="text-gray-600 mb-6">
-        Renseignez vos activités mensuelles et consultez l'historique de votre formation.
-      </p>
+const JournalTab = ({ navigate }) => {
+  const [journaux, setJournaux] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-      {/* Bouton nouvelle note */}
-      <button className="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg font-medium mb-6 transition">
-        + Ajouter une note mensuelle
-      </button>
-
-      {/* Liste des notes mensuelles */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-gray-700 mb-3">Notes récentes</h3>
+  // Simuler le chargement des journaux depuis l'API
+  React.useEffect(() => {
+    // TODO: Remplacer par un vrai appel API
+    const fetchJournaux = async () => {
+      try {
+        // Simulation d'appel API
+        await new Promise(resolve => setTimeout(resolve, 500));
         
-        {[
-          { month: 'Novembre 2025', status: 'En cours', date: '2025-11-18' },
-          { month: 'Octobre 2025', status: 'Validée', date: '2025-10-28' },
-          { month: 'Septembre 2025', status: 'Validée', date: '2025-09-30' },
-        ].map((note, index) => (
-          <div key={index} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition">
-            <div className="flex justify-between items-center">
-              <div>
-                <h4 className="font-semibold text-gray-800">{note.month}</h4>
-                <p className="text-sm text-gray-500">Dernière modification: {note.date}</p>
+        // Pour l'instant, récupérer depuis localStorage (temporaire)
+        const savedJournaux = localStorage.getItem('journaux');
+        if (savedJournaux) {
+          const data = JSON.parse(savedJournaux);
+          // Trier par date (plus récent en premier)
+          const sorted = data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          setJournaux(sorted);
+        }
+      } catch (error) {
+        console.error('Erreur lors du chargement des journaux:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchJournaux();
+  }, []);
+
+  // Formater le mois en français
+  const formatMonth = (dateString) => {
+    const date = new Date(dateString);
+    const options = { year: 'numeric', month: 'long' };
+    return date.toLocaleDateString('fr-FR', options);
+  };
+
+  // Formater la date complète
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('fr-FR', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-lg shadow p-6">
+        <h2 className="text-2xl font-bold text-gray-800 mb-4">📔 Journal de Formation</h2>
+        <p className="text-gray-600 mb-6">
+          Renseignez vos activités mensuelles et consultez l'historique de votre formation.
+        </p>
+
+        {/* Bouton nouvelle note */}
+        <button 
+          onClick={() => navigate('/journal/create')}
+          className="bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg font-medium mb-6 transition"
+        >
+          + Ajouter une note mensuelle
+        </button>
+
+        {/* État de chargement */}
+        {isLoading ? (
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+            <p className="mt-4 text-gray-600">Chargement des notes...</p>
+          </div>
+        ) : (
+          <>
+            {/* Liste des notes mensuelles */}
+            {journaux.length > 0 ? (
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold text-gray-700 mb-3">
+                  Notes enregistrées ({journaux.length})
+                </h3>
+                
+                {journaux.map((journal, index) => (
+                  <div 
+                    key={journal.id || index} 
+                    className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition cursor-pointer"
+                    onClick={() => navigate(`/journal/${journal.id || index}`)}
+                  >
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <h4 className="font-semibold text-gray-800">
+                          {formatMonth(journal.createdAt || journal.periodes[0]?.dateDebut)}
+                        </h4>
+                        <p className="text-sm text-gray-500 mt-1">
+                          Dernière modification : {formatDate(journal.updatedAt || journal.createdAt)}
+                        </p>
+                        <div className="flex items-center space-x-2 mt-2">
+                          <span className="text-xs text-gray-600">
+                            📅 {journal.periodes?.length || 0} période(s)
+                          </span>
+                          <span className="text-xs text-gray-400">•</span>
+                          <span className="text-xs text-gray-600">
+                            📝 {journal.periodes?.reduce((sum, p) => sum + (p.missions?.length || 0), 0) || 0} mission(s)
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-3">
+                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                          journal.status === 'validee' 
+                            ? 'bg-green-100 text-green-800' 
+                            : journal.status === 'en_attente'
+                            ? 'bg-yellow-100 text-yellow-800'
+                            : 'bg-blue-100 text-blue-800'
+                        }`}>
+                          {journal.status === 'validee' ? 'Validée' : 
+                           journal.status === 'en_attente' ? 'En attente' : 
+                           'En cours'}
+                        </span>
+                        <button 
+                          className="text-primary-600 hover:text-primary-700 font-medium text-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/journal/${journal.id || index}`);
+                          }}
+                        >
+                          Consulter →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div className="flex items-center space-x-3">
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  note.status === 'Validée' 
-                    ? 'bg-green-100 text-green-800' 
-                    : 'bg-yellow-100 text-yellow-800'
-                }`}>
-                  {note.status}
-                </span>
-                <button className="text-primary-600 hover:text-primary-700 font-medium text-sm">
-                  Consulter →
+            ) : (
+              /* Message si aucune note */
+              <div className="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                <div className="text-6xl mb-4">📔</div>
+                <h3 className="text-lg font-semibold text-gray-700 mb-2">
+                  Aucune note mensuelle
+                </h3>
+                <p className="text-gray-600 mb-4">
+                  Commencez par créer votre première note de formation
+                </p>
+                <button 
+                  onClick={() => navigate('/journal/create')}
+                  className="inline-flex items-center bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg font-medium transition"
+                >
+                  + Créer ma première note
                 </button>
               </div>
-            </div>
-          </div>
-        ))}
+            )}
+          </>
+        )}
       </div>
     </div>
-  </div>
-);
+  );
+};
+
 
 // Composant Documents
 const DocumentsTab = () => (
