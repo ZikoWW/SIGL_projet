@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import authService from '../services/authService';
 
 const LoginForm = () => {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -31,8 +33,8 @@ const LoginForm = () => {
     
     if (!formData.password) {
       newErrors.password = 'Le mot de passe est requis';
-    } else if (formData.password.length < 6) {
-      newErrors.password = 'Le mot de passe doit contenir au moins 6 caractères';
+    } else if (formData.password.length < 8) {
+      newErrors.password = 'Le mot de passe doit contenir au moins 8 caractères';
     }
     
     setErrors(newErrors);
@@ -47,24 +49,35 @@ const LoginForm = () => {
       setErrors({});
       
       try {
-        // Appel API de connexion
+        // Appel à l'API de connexion
         const response = await authService.login(formData.email, formData.password);
         
-        console.log('Connexion réussie:', response);
+        console.log('✅ Connexion réussie:', response);
         
         // Redirection selon le rôle
-        if (response.user.role === 'admin') {
-          window.location.href = '/admin/dashboard';
-        } else if (response.user.role === 'tuteur') {
-          window.location.href = '/tuteur/dashboard';
+        const user = response.data.user;
+        if (user.role === 'ADMIN') {
+          navigate('/admin/dashboard');
+        } else if (user.role === 'TP' || user.role === 'MA') {
+          navigate('/tuteur/dashboard');
         } else {
-          window.location.href = '/dashboard';
+          navigate('/dashboard');
         }
         
       } catch (error) {
-        console.error('Erreur de connexion:', error);
+        console.error('❌ Erreur de connexion:', error);
+        
+        // Gérer les différents types d'erreurs du backend
+        let errorMessage = 'Email ou mot de passe incorrect';
+        
+        if (error.error) {
+          errorMessage = error.error;
+        } else if (error.message) {
+          errorMessage = error.message;
+        }
+        
         setErrors({ 
-          submit: error.message || 'Email ou mot de passe incorrect' 
+          submit: errorMessage
         });
       } finally {
         setIsLoading(false);
@@ -92,7 +105,7 @@ const LoginForm = () => {
             value={formData.email}
             onChange={handleChange}
             className={`input-field pl-10 ${errors.email ? 'border-red-500' : ''}`}
-            placeholder="prenom.nom@eseo.fr"
+            placeholder="exemple@gmail.com"
             disabled={isLoading}
           />
         </div>
@@ -186,9 +199,9 @@ const LoginForm = () => {
       {/* Lien inscription */}
       <p className="text-center text-sm text-gray-600">
         Première connexion ?{' '}
-        <a href="#" className="font-semibold text-primary-600 hover:text-primary-700">
+        <Link to="/register" className="font-semibold text-primary-600 hover:text-primary-700 underline">
           Créer mon compte
-        </a>
+        </Link>
       </p>
     </form>
   );

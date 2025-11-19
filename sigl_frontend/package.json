@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Plateforme IZIA pour la gestion des apprentis",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 5173",
     "build": "vite build",
     "preview": "vite preview"
   },
